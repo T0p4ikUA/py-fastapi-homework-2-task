@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 from typing import Optional, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -82,12 +82,12 @@ class MovieCreateSchema(BaseModel):
     actors: list[str]
     languages: list[str]
 
-    @field_validator("date")
+    @field_validator("country")
     @classmethod
-    def validate_date(cls, value: date) -> date:
-        max_date = date.today() + timedelta(days=365)
-        if value > max_date:
-            raise ValueError("Release date cannot be more than one year in the future.")
+    def validate_country_code(cls, value: str) -> str:
+        value = value.upper()
+        if not (2 <= len(value) <= 3) or not value.isalpha():
+            raise ValueError("Country must be a valid ISO country code.")
         return value
 
 

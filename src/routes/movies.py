@@ -1,5 +1,6 @@
 import math
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -67,9 +68,17 @@ async def get_movies(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_movie(
-    movie_data: MovieCreateSchema,
+    raw_data: dict,
     db: AsyncSession = Depends(get_db),
 ):
+    try:
+        movie_data = MovieCreateSchema(**raw_data)
+    except (ValidationError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid input data.",
+        )
+
     existing_stmt = select(MovieModel).where(
         MovieModel.name == movie_data.name,
         MovieModel.date == movie_data.date,
@@ -193,9 +202,17 @@ async def delete_movie(
 @router.patch("/movies/{movie_id}/")
 async def update_movie(
     movie_id: int,
-    movie_data: MovieUpdateSchema,
+    raw_data: dict,
     db: AsyncSession = Depends(get_db),
 ):
+    try:
+        movie_data = MovieUpdateSchema(**raw_data)
+    except (ValidationError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid input data.",
+        )
+
     stmt = select(MovieModel).where(MovieModel.id == movie_id)
     movie = (await db.execute(stmt)).scalar_one_or_none()
 
