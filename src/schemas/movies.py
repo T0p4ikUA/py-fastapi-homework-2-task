@@ -2,6 +2,12 @@ from datetime import date
 from typing import Optional, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+VALID_COUNTRIES = {
+    "US", "USA", "UA", "UKR", "GB", "GBR", "CA", "CAN",
+    "FR", "FRA", "DE", "DEU", "PL", "POL", "AU", "AUS",
+    "ES", "ESP", "JP", "JPN", "CN", "CHN", "IT", "ITA"
+}
+
 
 class CountrySchema(BaseModel):
     id: int
@@ -77,7 +83,7 @@ class MovieCreateSchema(BaseModel):
     status: Literal["Released", "Post Production", "In Production"]
     budget: float = Field(..., ge=0)
     revenue: float = Field(..., ge=0)
-    country: str = Field(..., min_length=2, max_length=3)
+    country: str
     genres: list[str]
     actors: list[str]
     languages: list[str]
@@ -86,8 +92,21 @@ class MovieCreateSchema(BaseModel):
     @classmethod
     def validate_country_code(cls, value: str) -> str:
         value = value.upper()
-        if not (2 <= len(value) <= 3) or not value.isalpha():
-            raise ValueError("Country must be a valid ISO country code.")
+        if value not in VALID_COUNTRIES:
+            raise ValueError("Country must be a valid ISO 3166-1 country code.")
+        return value
+
+    @field_validator("date")
+    @classmethod
+    def validate_date(cls, value: date) -> date:
+        today = date.today()
+        try:
+            max_date = today.replace(year=today.year + 1)
+        except ValueError:
+            max_date = today.replace(year=today.year + 1, day=28)
+
+        if value > max_date:
+            raise ValueError("Release date cannot be more than one calendar year in the future.")
         return value
 
 
